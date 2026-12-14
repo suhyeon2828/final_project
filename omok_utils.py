@@ -90,3 +90,16 @@ def board_text(board):
             line.append(shape[board[r][c]])
         lines.append(f'{r:2} ' + ' '.join(line))
     return '\n'.join(lines)
+
+# [블록 11]
+def is_forbidden(board, r, c, stone):
+    if stone == WHITE:                                   # 맨 앞에서 백이면 False
+        return False
+    if not can_place(board, r, c):
+        return False
+    board[r][c] = stone                                  # ① 잠깐 놓아 보기
+    result = False
+    if not is_win(board, r, c):                          # 5목이 되면 금지 아님
+        result = is_overline(board, r, c) or is_double_three(board, r, c)  # 장목 또는 3-3인가?
+    board[r][c] = EMPTY                                  # ② 반드시 되돌리기 (빈 칸으로)
+    return result
