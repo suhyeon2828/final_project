@@ -21,7 +21,7 @@ def new_game(first):                              # 새 판 : 먼저 둘 돌을 
     st.session_state.board = make_board()
     st.session_state.stone = first
     st.session_state.result = ''                  # '' 진행 중 / '흑' / '백' / '무승부'
-    st.session_state.msg = ''                     # 3-3 경고 문구
+    st.session_state.msg = ''                     # 경고 문구
     st.session_state.history = []                 # 둔 순서 기록
     st.session_state.page = 'play'
 
@@ -74,9 +74,15 @@ else:
     for r in range(SIZE):
         cols = st.columns(SIZE, gap='small')
         for c in range(SIZE):
+            label = MARK[board[r][c]]
+            ban = not done and is_forbidden(board, r, c, st.session_state.stone)
+            if ban:
+                label = '❌'
+
             btn_type = 'primary' if (r, c) == last else 'secondary'
-            clicked = cols[c].button(MARK[board[r][c]], key=f'{r}-{c}',
-                                     use_container_width=True, type=btn_type)
+            clicked = cols[c].button(label, key=f'{r}-{c}',
+                                     use_container_width=True, type=btn_type,
+                                     disabled=ban)
             if clicked and not done and board[r][c] == EMPTY:
                 stone = st.session_state.stone
                 board[r][c] = stone
@@ -85,9 +91,13 @@ else:
                 if is_win(board, r, c):
                     st.session_state.result = stone
                     st.session_state.wins[stone] += 1
-                elif is_double_three(board, r, c):
-                    board[r][c] = EMPTY           # 3-3이면 되돌리기
-                    history.pop()                 # 3-3일 때만 기록에서 제거!
+                elif stone == BLACK and is_overline(board, r, c):
+                    board[r][c] = EMPTY           # 장목이면 돌 되돌리기
+                    history.pop()                 # 둔 기록에서도 빼기
+                    st.session_state.msg = '흑은 장목(6목 이상)을 둘 수 없습니다.'
+                elif stone == BLACK and is_double_three(board, r, c):
+                    board[r][c] = EMPTY           # 3-3이면 돌 되돌리기
+                    history.pop()                 # 둔 기록에서도 빼기
                     st.session_state.msg = '3-3 금지 자리입니다. 다른 곳에 두세요.'
                 elif is_full(board):
                     st.session_state.result = '무승부'
@@ -102,9 +112,9 @@ else:
         st.success(f'{st.session_state.result}이 이겼습니다!')
 
     c1, c2, c3 = st.columns(3)
-    c1.button('새 게임', on_click=go_start, use_container_width=True)
-    c2.button('처음으로 돌아가기', on_click=go_home, use_container_width=True)
-    c3.button('무르기', on_click=undo, disabled=done or not history, use_container_width=True)
+    c1.button('무르기', on_click=undo, disabled=done or not history, use_container_width=True)
+    c2.button('새 게임', on_click=go_start, use_container_width=True)
+    c3.button('처음으로 돌아가기', on_click=go_home, use_container_width=True)
 
 # ④ 전적 · 게임 규칙 (항상 아래에)
 wins = st.session_state.wins
@@ -113,8 +123,9 @@ st.markdown('''
 **게임 규칙**
 - 15×15 판에 흑과 백이 번갈아 한 개씩 돌을 놓는다.
 - 가로 · 세로 · 대각선으로 5개를 먼저 이으면 승리한다.
-- 흑 · 백 모두 **3-3 금지** : 한 번에 열린 3을 두 줄 만드는 자리에는 둘 수 없다.
+- **흑 · 백 분리 규칙** : 흑은 3-3 · 장목(6목 이상) 금지(정확히 5목만 승리), 백은 3-3 · 6목 이상 허용한다.
+- **금지 자리 표시** : 흑 차례일 때 3-3이나 장목이 되는 빈 칸에는 ❌가 표시되며 둘 수 없다.
+- [무르기] : 마지막 한 수를 되돌리고 그 돌을 둔 사람이 다시 둔다.
 - [새 게임] : 전적은 그대로, 먼저 둘 돌을 다시 고른다.
 - [처음으로 돌아가기] : 전적을 0승부터 다시 시작한다.
-- [무르기] : 마지막 한 수 되돌리기, 그 돌 둔사람이 다시
 ''')
